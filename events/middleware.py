@@ -16,7 +16,10 @@ class HostMiddleware:
         request.event = None
         request.is_platform = host == settings.PLATFORM_HOST
         if request.is_platform:
-            if not (request.path.startswith("/admin/") or request.path == "/oauth/callback"):
+            if not (
+                request.path.startswith("/admin/")
+                or request.path in {"/oauth/callback", "/health/ready"}
+            ):
                 return HttpResponse("Platforma — /admin/", status=404)
         else:
             suffix = "." + settings.EVENT_DOMAIN
@@ -26,7 +29,10 @@ class HostMiddleware:
             request.event = Event.objects.filter(slug=slug).first()
             if request.event is None:
                 return HttpResponse("Nie znaleziono.", status=404)
-            if request.path.startswith("/admin/") or request.path == "/oauth/callback":
+            if request.path.startswith("/admin/") or request.path in {
+                "/oauth/callback",
+                "/health/ready",
+            }:
                 return HttpResponse("Nie znaleziono.", status=404)
         response = self.get_response(request)
         response["Cache-Control"] = "private, no-store"

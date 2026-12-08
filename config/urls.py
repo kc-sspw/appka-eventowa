@@ -6,7 +6,10 @@ from events import views as events
 from game import views as game
 from media_storage import oauth
 
+from .health import ready
+
 urlpatterns = [
+    path("health/ready", ready, name="health_ready"),
     path("admin/", admin.site.urls),
     path("oauth/callback", oauth.callback),
     path("auth/login", accounts.login, name="login"),
@@ -14,6 +17,11 @@ urlpatterns = [
     path("", game.news),
     path("news", game.news, name="news"),
     path("information", game.information, name="information"),
+    path(
+        "information/<uuid:entry_id>/attachment",
+        game.information_attachment,
+        name="information_attachment",
+    ),
     path("game", game.game, name="game"),
     path("game/draw", game.draw_view, name="draw"),
     path("assignments/<uuid:assignment_id>/photo", game.upload, name="upload"),

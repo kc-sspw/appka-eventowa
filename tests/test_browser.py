@@ -230,3 +230,38 @@ def test_xlsx_network_allowlist_preserves_values_and_reimport(
         assert errors == []
     finally:
         context.close()
+
+
+def test_pilot_information_on_mobile(browser, live_server, world, jpeg):
+    origin = f"http://event-a.events.localhost:{urlparse(live_server.url).port}"
+    organizer, participant = [
+        browser.new_page(viewport={"width": 390, "height": 900}) for _ in range(2)
+    ]
+    try:
+        login(organizer, origin, world.o)
+        organizer.goto(origin + "/organizer/entries/new")
+        organizer.get_by_label("Rodzaj").select_option("STATIC")
+        organizer.get_by_label("Tytuł").fill("Mapa ośrodka")
+        organizer.get_by_label("Treść").fill("Posiłki w budynku A, szkolenia w budynku B.")
+        organizer.get_by_label("Link zewnętrzny").fill("https://example.org/program")
+        organizer.get_by_label("Załącznik PDF, JPEG lub PNG").set_input_files(
+            {"name": "mapa.jpg", "mimeType": "image/jpeg", "buffer": jpeg(size=(1600, 1000)).read()}
+        )
+        organizer.get_by_role("button", name="Zapisz").click()
+        expect(organizer.get_by_text("Zapisano.")).to_be_visible()
+        login(participant, origin, world.p)
+        participant.get_by_role("link", name="Informacje").click()
+        expect(participant.get_by_role("heading", name="Mapa ośrodka")).to_be_visible()
+        expect(participant.get_by_role("link", name="Otwórz link")).to_have_attribute(
+            "href", "https://example.org/program"
+        )
+        assert (
+            participant.evaluate(
+                """document.fonts.load('600 16px "Source Sans 3"').then(f => f.length)"""
+            )
+            == 1
+        )
+        responsive(participant, "pilot-information")
+    finally:
+        organizer.close()
+        participant.close()

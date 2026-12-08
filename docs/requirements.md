@@ -36,3 +36,12 @@ PoC jest etapowany technicznie, ale zakończenie samego pierwszego pionowego wyc
 
 
 Szczegółowe kryteria i scenariusze: sekcje 5–14 specyfikacji.
+
+## Uzupełnienie przed pilotażem
+
+- Stałe informacje przyjmują obraz mapy, plik PDF lub opcjonalny odnośnik; te
+  materiały podlegają tym samym uprawnieniom grup i wydarzenia co publikacja.
+- Lista kadry, sale i atrakcje są treściami organizatora, nie nowymi rolami.
+- Wdrożenie pilota ma korzystać z jednego Compose i gotowego obrazu, bez
+  produkcyjnego wdrażania przez GitHub Actions. Materiały organizatorów,
+  trasa OAuth, prawdziwe urządzenia i infrastruktura pozostają osobnym odbiorem.

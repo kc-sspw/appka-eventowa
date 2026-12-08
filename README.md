@@ -7,7 +7,7 @@ Zakres zatwierdzono 23.10.2026. Prace są na `feat/django-event-poc`, przez draf
 ## Co działa
 
 - Odizolowane subdomeny, konta uczestników i organizatorów per wydarzenie.
-- Grupy, aktualności, stałe informacje i harmonogram z odbiorcami.
+- Grupy, aktualności, stałe informacje z mapami, PDF-ami i linkami oraz harmonogram z odbiorcami.
 - Lokalny import/eksport XLSX: arkusz pozostaje w przeglądarce; API dostaje tylko imię, grupy i dane techniczne konta.
 - Losowanie bez powtórek, limit pięciu **niewykonanych** zadań, kompresja zdjęć i podmiana z kontrolą wersji.
 - Prywatna galeria, oceny uczestników i organizatorów, komentarze i moderacja.
@@ -51,6 +51,11 @@ Web sam wykonuje migracje i `collectstatic`; worker startuje po gotowości weba.
 Zdjęcia testowe, cache i CSV są w prywatnym wolumenie, poza katalogiem static.
 `docker compose down` zatrzymuje środowisko, zachowując wolumeny.
 Nie dodawaj `--volumes`, jeśli chcesz zachować bazę i lokalny album.
+
+## Pilotaż
+
+[Szablon Compose](compose.pilot.yaml) dla gotowego obrazu i [instrukcja operatora](docs/operations.md#pakiet-kontenerowy-pilotażu).
+Interfejs korzysta z [SIW SSPW](docs/visual-identity.md).
 
 ## Testy
 

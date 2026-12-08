@@ -114,3 +114,13 @@ najlepiej wybranym odbiorcom tylko do odczytu. Link „każdy z linkiem” możn
 przekazywać dalej — aplikacja nigdy nie włącza takiego dostępu automatycznie.
 Po wybranym czasie, np. siedmiu dniach, usuń album samodzielnie i opróżnij kosz,
 jeśli chcesz odzyskać miejsce. Aplikacja nie ma wtedy album URL ani tokenów.
+
+## Mapa, infopack, regulamin i linki
+
+W panelu **Publikacje** dodaj **Stałą informację**. Użyj treści do wskazówek
+(np. gdzie są sale, noclegi i posiłki), dodaj jeden opcjonalny link HTTP(S)
+i jeden PDF, JPEG lub PNG (do 5 MiB). Mapę obrazkową można otworzyć w pełnym
+rozmiarze; regulamin i infopack w PDF-ie pobiera się na urządzenie. Jeśli
+materiałów jest więcej, utwórz osobne wpisy. Limit to 20 plików na wydarzenie.
+Pliki widzą wyłącznie osoby uprawnione do danej publikacji. Usunięcie wpisu
+lub zamknięcie wydarzenia usuwa załącznik z bazy aplikacji, nie pobrane kopie.

@@ -14,6 +14,37 @@ Koniec wydarzenia jest sprawdzany na każdym request, więc opóźnienie workera
 przedłuża dostępu. Zamknięty slug pozostaje zarezerwowany. Nie usuwaj rekordów
 Event przez bezpośredni SQL: ominąłbyś rozliczenie operacji w chmurze.
 
+## Pakiet kontenerowy pilotażu
+
+[compose.pilot.yaml](../compose.pilot.yaml) jest szablonem dla operatora. Do
+uruchomienia wystarcza wypełniona prywatna kopia tego pliku i dostęp do obrazu;
+nie są potrzebne Git, checkout, `.env`, bind mounty ani budowanie na serwerze.
+Ten plik nie potwierdza, że obraz jest już opublikowany.
+
+1. W kontrolowanym środowisku budowania po akceptacji kodu utwórz i opublikuj
+   obraz pod niezmiennym tagiem, np. `sha-<pełny SHA>`. Przykład polecenia dla
+   uprawnionego operatora: `docker buildx build --tag <registry>/<repo>:sha-<SHA> --push .`.
+   Środowisko docelowe nie powinno budować obrazu. Wpisz zatwierdzony tag lub digest
+   w `x-app-image`; web i worker korzystają z jednego obrazu.
+2. W prywatnym pliku podmień wszystkie `REPLACE_WITH_…` na osobne sekrety
+   (hasło bazy, losowy klucz Django o długości przynajmniej 32 znaków, klucz
+   Fernet oraz dane klienta OAuth). Ustaw platformę, domenę eventów i porty.
+   Ogranicz dostęp do pliku, np. `chmod 600`. Nie commituj go i nie udostępniaj
+   wyrenderowanego `docker compose config`, który zawiera sekrety.
+3. Na serwerze: `docker compose -f compose.yaml pull`, a potem
+   `docker compose -f compose.yaml up -d --wait`. Web wykonuje migracje i
+   zbiera static; worker startuje po gotowości weba i bazy. Polecenie
+   `docker compose -f compose.yaml exec web python manage.py createsuperuser`
+   tworzy pierwsze konto platformy. Panel oczekuje połączenia przez HTTPS.
+4. Przy aktualizacji sprawdź backup i procedurę odtworzenia, wpisz nowy digest,
+   wykonaj `pull` i `up -d --wait`, a potem sprawdź web i log workera. Nie usuwaj
+   wolumenów `database` ani `private`. Sprawdź zgodność migracji przed cofnięciem.
+
+Na docelowej infrastrukturze potwierdź zachowanie `Host`, nadpisanie
+`X-Forwarded-Proto`, prawdziwy IP klienta potrzebny do limitowania, DNS/TLS,
+limity requestów i reguły backupu. Nie otwieraj bezpośrednio portu Gunicorna.
+`/health/ready` pod hostem platformy zwraca jedynie gotowość HTTP i bazy.
+
 ## Konfiguracja Google
 
 1. W projekcie Google Cloud włącz Drive API i skonfiguruj ekran zgody OAuth
