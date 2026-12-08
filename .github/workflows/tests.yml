@@ -71,3 +71,10 @@ jobs:
       - name: Stop disposable containers and volumes
         if: always()
         run: docker compose down --volumes
+  pilot-compose-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify the one-file pilot stack with synthetic data
+        run: bash scripts/test_compose_pilot.sh

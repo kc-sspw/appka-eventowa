@@ -100,3 +100,15 @@ def photo_factory(jpeg):
         return Photo.objects.get(assignment=assignment)
 
     return create
+
+
+@pytest.fixture(params=["subdomain", "path"])
+def routing_scheme(request, settings):
+    mode = request.param
+    if mode == "path":
+        settings.EVENT_ROUTING = "path"
+        settings.ALLOWED_HOSTS = [settings.PLATFORM_HOST]
+        settings.CSRF_USE_SESSIONS = True
+        settings.MESSAGE_STORAGE = "django.contrib.messages.storage.session.SessionStorage"
+        settings.STATIC_URL = "/eventy/_static/"
+    return mode

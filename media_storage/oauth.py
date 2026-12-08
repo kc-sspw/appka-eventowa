@@ -15,6 +15,7 @@ from django.views.decorators.debug import sensitive_variables
 from django.views.decorators.http import require_GET, require_POST
 
 from events.models import Event
+from events.routing import event_url, public_origin
 from events.security import DomainError, assert_actor, assert_open, fingerprint, scoped
 
 from .adapters import DriveStorage, StorageError
@@ -24,13 +25,8 @@ from .models import OAuthState, StorageConnection
 SCOPE = "https://www.googleapis.com/auth/drive.file"
 
 
-def origin(host):
-    port = ":" + settings.PUBLIC_PORT if settings.PUBLIC_PORT else ""
-    return f"{settings.PUBLIC_SCHEME}://{host}{port}"
-
-
 def callback_url():
-    return origin(settings.PLATFORM_HOST) + "/oauth/callback"
+    return public_origin(settings.PLATFORM_HOST) + "/oauth/callback"
 
 
 @require_POST
@@ -79,7 +75,7 @@ def start(request):
 @require_GET
 @sensitive_variables()
 def callback(request):
-    # No event cookie on callback host: exchange first, then bind finalization to the original session.
+    # Callback is on the platform route; the event route verifies the original session.
     if not request.is_platform:
         raise Http404
     state_hash = fingerprint(request.GET.get("state", ""))
@@ -139,11 +135,7 @@ def callback(request):
                 verifier="",
             ):
                 raise ValueError
-        response = redirect(
-            origin(event.slug + "." + settings.EVENT_DOMAIN)
-            + "/organizer/storage/finish?ticket="
-            + ticket
-        )
+        response = redirect(event_url(event.slug) + "organizer/storage/finish?ticket=" + ticket)
         response["Referrer-Policy"] = "no-referrer"
         return response
     except (httpx.HTTPError, ValueError, KeyError, DomainError):

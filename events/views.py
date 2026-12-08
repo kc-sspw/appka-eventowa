@@ -101,9 +101,15 @@ def edit(request, kind, object_id=None):
         event = Event.objects.select_for_update().get(pk=request.event.pk)
         assert_open(event)
         instance = get_object_or_404(model, event=event, pk=object_id) if object_id else None
-        form = form_class(request.POST or None, instance=instance, event=event)
-        if request.method == "POST" and form.is_valid():
-            form.save()
+        is_post = request.method == "POST"
+        data = request.POST if is_post else None
+        if getattr(request, "upload_too_large", False):
+            raise DomainError("Załącznik przekracza limit rozmiaru.", 413)
+        form = form_class(data, request.FILES if is_post else None, instance=instance, event=event)
+        if is_post and form.is_valid():
+            obj = form.save()
+            if kind == "entries":
+                form.save_attachment(obj)
             messages.success(request, "Zapisano.")
             return redirect("entity_list", kind=kind)
     return render(request, "form.html", {"form": form, "title": title})

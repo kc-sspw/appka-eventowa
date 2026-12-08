@@ -1,0 +1,72 @@
+# Fill the values below in a private copy. No .env file or host mounts are required.
+x-app-image: &app-image ghcr.io/kc-sspw/appka-eventowa:REPLACE_WITH_RELEASE
+x-db-password: &db-password REPLACE_WITH_RANDOM_DATABASE_PASSWORD
+x-app-environment: &app-environment
+  DEBUG: '0'
+  SECRET_KEY: REPLACE_WITH_RANDOM_DJANGO_SECRET_AT_LEAST_32_CHARACTERS
+  TOKEN_KEY: REPLACE_WITH_FERNET_KEY
+  PLATFORM_HOST: platform.example.org
+  EVENT_ROUTING: path
+  PUBLIC_SCHEME: https
+  PUBLIC_PORT: ''
+  TRUST_PROXY_TLS: '1'
+  PGHOST: db
+  PGPORT: '5432'
+  PGDATABASE: event_app
+  PGUSER: event_app
+  PGPASSWORD: *db-password
+  PRIVATE_ROOT: /app/.private
+  STORAGE_BACKEND: drive
+  GOOGLE_CLIENT_ID: REPLACE_WITH_GOOGLE_OAUTH_CLIENT_ID
+  GOOGLE_CLIENT_SECRET: REPLACE_WITH_GOOGLE_OAUTH_CLIENT_SECRET
+
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: event_app
+      POSTGRES_USER: event_app
+      POSTGRES_PASSWORD: *db-password
+    volumes: ["database:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+  web:
+    image: *app-image
+    environment: *app-environment
+    ports: ["127.0.0.1:8000:8000"]
+    volumes: ["private:/app/.private"]
+    depends_on:
+      db:
+        condition: service_healthy
+    command:
+      - sh
+      - -ec
+      - >-
+        python manage.py validate_pilot_config &&
+        python manage.py migrate --noinput &&
+        python manage.py collectstatic --noinput &&
+        exec gunicorn config.wsgi:application --bind 0.0.0.0:8000 --workers 2 --timeout 120 --error-logfile -
+    healthcheck:
+      test: ["CMD", "python", "manage.py", "probe_web"]
+      interval: 10s
+      timeout: 8s
+      start_period: 20s
+      retries: 12
+    restart: unless-stopped
+  worker:
+    image: *app-image
+    environment: *app-environment
+    volumes: ["private:/app/.private"]
+    depends_on:
+      web:
+        condition: service_healthy
+    command: ["python", "manage.py", "storage_worker"]
+    restart: unless-stopped
+
+volumes:
+  database:
+  private:

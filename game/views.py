@@ -2,14 +2,14 @@ import uuid
 
 from django.contrib import messages
 from django.core.paginator import Paginator
-from django.db.models import Avg, Count
+from django.db.models import Avg, Count, F
 from django.http import HttpResponse, StreamingHttpResponse
-from django.shortcuts import redirect, render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST
 
 from events.security import DomainError, rate_limit, scoped
-from information.models import Entry, ScheduleItem
+from information.models import Entry, EntryAttachment, ScheduleItem
 from information.services import visible
 from media_storage.adapters import StorageError, storage_for
 from media_storage.cache import thumbnail
@@ -37,10 +37,26 @@ def information(request):
         request,
         "information.html",
         {
-            "entries": visible(Entry, request.event, request.user).filter(kind="STATIC"),
+            "entries": visible(Entry, request.event, request.user)
+            .filter(kind="STATIC")
+            .annotate(attachment_kind=F("attachment__kind")),
             "schedule": visible(ScheduleItem, request.event, request.user),
         },
     )
+
+
+@require_GET
+@scoped()
+def information_attachment(request, entry_id):
+    entries = visible(Entry, request.event, request.user).filter(kind="STATIC", pk=entry_id)
+    attachment = get_object_or_404(EntryAttachment, entry__in=entries)
+    if attachment.kind == "PDF":
+        return HttpResponse(
+            bytes(attachment.content),
+            content_type="application/pdf",
+            headers={"Content-Disposition": 'attachment; filename="informacja.pdf"'},
+        )
+    return HttpResponse(bytes(attachment.content), content_type="image/jpeg")
 
 
 @require_GET

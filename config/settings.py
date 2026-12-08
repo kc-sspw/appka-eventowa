@@ -11,10 +11,15 @@ if len(SECRET_KEY) < 32:
         "Set SECRET_KEY (at least 32 characters); run scripts/init_local.py."
     )
 EVENT_DOMAIN = os.environ.get("EVENT_DOMAIN", "events.localhost")
-PLATFORM_HOST = os.environ.get("PLATFORM_HOST", "platform.localhost")
+PLATFORM_HOST = os.environ.get("PLATFORM_HOST", "platform.localhost").strip().lower()
+EVENT_ROUTING = os.environ.get("EVENT_ROUTING", "subdomain")
+if EVENT_ROUTING not in {"path", "subdomain"}:
+    raise ImproperlyConfigured("EVENT_ROUTING must be path or subdomain.")
 PUBLIC_SCHEME = os.environ.get("PUBLIC_SCHEME", "https")
 PUBLIC_PORT = os.environ.get("PUBLIC_PORT", "")
-ALLOWED_HOSTS = [PLATFORM_HOST, "." + EVENT_DOMAIN]
+ALLOWED_HOSTS = [PLATFORM_HOST]
+if EVENT_ROUTING == "subdomain":
+    ALLOWED_HOSTS.append("." + EVENT_DOMAIN)
 USE_X_FORWARDED_HOST = False
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -33,7 +38,7 @@ MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "events.middleware.HostMiddleware",
-    "django.contrib.sessions.middleware.SessionMiddleware",
+    "events.sessions.EventSessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
@@ -90,6 +95,10 @@ USE_TZ = True
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 SESSION_COOKIE_DOMAIN = None
 CSRF_COOKIE_DOMAIN = None
+if EVENT_ROUTING == "path":
+    # CSRF and flash messages must follow the selected event session, not the shared origin.
+    CSRF_USE_SESSIONS = True
+    MESSAGE_STORAGE = "django.contrib.messages.storage.session.SessionStorage"
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SAMESITE = "Lax"
 SESSION_COOKIE_SECURE = not DEBUG
@@ -103,7 +112,7 @@ SECURE_HSTS_SECONDS = 31536000 if not DEBUG else 0
 SECURE_CONTENT_TYPE_NOSNIFF = True
 SECURE_REFERRER_POLICY = "same-origin"
 X_FRAME_OPTIONS = "DENY"
-STATIC_URL = "/static/"
+STATIC_URL = "/eventy/_static/" if EVENT_ROUTING == "path" else "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 STATICFILES_DIRS = [BASE_DIR / "static"]
 STORAGES = {

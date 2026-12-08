@@ -92,7 +92,7 @@
       }
       $('create').disabled = true;
       status('Tworzenie kont… Pozostaw tę kartę otwartą.');
-      const response = await fetch('/organizer/imports', {method: 'POST', credentials: 'same-origin', cache: 'no-store', headers: {'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value}, body: JSON.stringify(batch)});
+      const response = await fetch(document.getElementById('csrf-form').dataset.importUrl, {method: 'POST', credentials: 'same-origin', cache: 'no-store', headers: {'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value}, body: JSON.stringify(batch)});
       const result = await response.json();
       if (!response.ok || !result.success) throw new Error(result.error || 'Import nie został potwierdzony. Sprawdź logowanie i spróbuj ponownie w tej karcie.');
       finished = true;

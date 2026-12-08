@@ -18,6 +18,7 @@ class Entry(models.Model):
     )
     title = models.CharField(max_length=160)
     body = models.TextField(max_length=10000)
+    link_url = models.URLField(max_length=1000, blank=True)
     pinned = models.BooleanField(default=False)
     published_at = models.DateTimeField(default=timezone.now)
     audience = models.CharField(max_length=6, choices=Audience, default=Audience.ALL)
@@ -26,6 +27,12 @@ class Entry(models.Model):
     class Meta:
         ordering = ["-pinned", "-published_at", "id"]
         indexes = [models.Index(fields=["event", "kind", "-published_at"])]
+
+
+class EntryAttachment(models.Model):
+    entry = models.OneToOneField(Entry, on_delete=models.CASCADE, related_name="attachment")
+    kind = models.CharField(max_length=5, choices=[("IMAGE", "Obraz"), ("PDF", "PDF")])
+    content = models.BinaryField()
 
 
 class ScheduleItem(models.Model):

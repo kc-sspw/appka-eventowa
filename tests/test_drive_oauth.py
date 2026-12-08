@@ -121,13 +121,29 @@ def test_drive_credentials_encrypted_and_refresh(world, settings):
     assert decrypt(connection.encrypted_credentials)["access_token"] == "new-synthetic"
 
 
-def test_oauth_state_bound_to_session_event_and_single_use(world, settings, monkeypatch):
+def test_oauth_state_bound_to_session_event_and_single_use(
+    world, settings, monkeypatch, routing_scheme
+):
     settings.STORAGE_BACKEND = "drive"
     settings.GOOGLE_CLIENT_ID = "synthetic-client"
     settings.GOOGLE_CLIENT_SECRET = "synthetic-secret"
-    c = Client()
-    c.force_login(world.o)
-    response = c.post("/organizer/storage/connect", HTTP_HOST="event-a.events.localhost")
+    path_mode = routing_scheme == "path"
+    host_a = settings.PLATFORM_HOST if path_mode else "event-a.events.localhost"
+    host_b = settings.PLATFORM_HOST if path_mode else "event-b.events.localhost"
+    prefix_a = "/eventy/event-a" if path_mode else ""
+    prefix_b = "/eventy/event-b" if path_mode else ""
+
+    def authenticated(account):
+        client = Client()
+        client.force_login(account)
+        if path_mode:
+            client.cookies[f"sessionid_event_{account.event.slug}"] = client.cookies.pop(
+                "sessionid"
+            ).value
+        return client
+
+    c = authenticated(world.o)
+    response = c.post(prefix_a + "/organizer/storage/connect", HTTP_HOST=host_a)
     params = parse_qs(urlparse(response.url).query)
     assert params["scope"] == [SCOPE] and params["code_challenge_method"] == ["S256"]
     state = params["state"][0]
@@ -150,6 +166,8 @@ def test_oauth_state_bound_to_session_event_and_single_use(world, settings, monk
         HTTP_HOST="platform.localhost",
     )
     assert response.status_code == 302
+    assert urlparse(response.url).netloc == host_a
+    assert urlparse(response.url).path == prefix_a + "/organizer/storage/finish"
     ticket = parse_qs(urlparse(response.url).query)["ticket"][0]
     assert (
         callback_client.get(
@@ -159,18 +177,17 @@ def test_oauth_state_bound_to_session_event_and_single_use(world, settings, monk
         ).status_code
         == 400
     )
-    intruder = Client()
-    intruder.force_login(world.o)
+    intruder = authenticated(world.o)
     assert (
         intruder.get(
-            "/organizer/storage/finish", {"ticket": ticket}, HTTP_HOST="event-a.events.localhost"
+            prefix_a + "/organizer/storage/finish", {"ticket": ticket}, HTTP_HOST=host_a
         ).status_code
         == 404
     )
-    intruder.force_login(world.other_o)
+    intruder = authenticated(world.other_o)
     assert (
         intruder.get(
-            "/organizer/storage/finish", {"ticket": ticket}, HTTP_HOST="event-b.events.localhost"
+            prefix_b + "/organizer/storage/finish", {"ticket": ticket}, HTTP_HOST=host_b
         ).status_code
         == 404
     )
@@ -186,13 +203,13 @@ def test_oauth_state_bound_to_session_event_and_single_use(world, settings, monk
     )
     assert (
         c.get(
-            "/organizer/storage/finish", {"ticket": ticket}, HTTP_HOST="event-a.events.localhost"
+            prefix_a + "/organizer/storage/finish", {"ticket": ticket}, HTTP_HOST=host_a
         ).status_code
         == 302
     )
     assert (
         c.get(
-            "/organizer/storage/finish", {"ticket": ticket}, HTTP_HOST="event-a.events.localhost"
+            prefix_a + "/organizer/storage/finish", {"ticket": ticket}, HTTP_HOST=host_a
         ).status_code
         == 404
     )

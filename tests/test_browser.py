@@ -6,6 +6,7 @@ from urllib.parse import urlparse
 import pytest
 from django.db import connections
 from playwright.sync_api import expect, sync_playwright
+from pytest_django.live_server_helper import LiveServer
 
 from accounts.models import Account
 from events.lifecycle import clean_event
@@ -36,6 +37,21 @@ def browser(monkeypatch):
         browser.close()
 
 
+@pytest.fixture
+def event_origins(routing_scheme):
+    # The static handler binds STATIC_URL when the server starts. Start after
+    # applying the routing settings instead of reusing a session-wide server.
+    server = LiveServer("127.0.0.1")
+    try:
+        port = server.thread.port
+        if routing_scheme == "path":
+            yield tuple(f"http://platform.localhost:{port}/eventy/event-{tag}" for tag in "ab")
+        else:
+            yield tuple(f"http://event-{tag}.events.localhost:{port}" for tag in "ab")
+    finally:
+        server.stop()
+
+
 def login(page, origin, account):
     response = page.goto(origin + "/auth/login")
     assert response.status == 200, page.content()
@@ -62,9 +78,8 @@ def responsive(page, name):
             page.screenshot(path=str(output / f"{name}-{width}.png"), full_page=True)
 
 
-def test_participants_organizer_photo_flow(browser, live_server, world, jpeg):
-    origin = f"http://event-a.events.localhost:{urlparse(live_server.url).port}"
-    other = origin.replace("event-a", "event-b")
+def test_participants_organizer_photo_flow(browser, event_origins, world, jpeg):
+    origin, other = event_origins
     Entry.objects.create(
         event=world.a, kind="NEWS", title="Witaj na wyjeździe", body="Syntetyczna informacja"
     )
@@ -109,6 +124,17 @@ def test_participants_organizer_photo_flow(browser, live_server, world, jpeg):
         assert p1.evaluate("document.activeElement !== document.body")
         p1.goto(other + "/gallery")
         expect(p1.get_by_label("Login", exact=False)).to_be_visible()
+        if urlparse(origin).netloc == urlparse(other).netloc:
+            login(p1, other, world.q)
+            both = contexts[0].cookies()
+            assert {c["path"] for c in both if c["name"].startswith("sessionid_event_")} == {
+                "/eventy/event-a/",
+                "/eventy/event-b/",
+            }
+            p1.get_by_role("button", name="Wyloguj").click()
+            expect(p1.get_by_label("Login", exact=False)).to_be_visible()
+            p1.goto(origin + "/gallery")
+            expect(p1.get_by_role("button", name="Wyloguj")).to_be_visible()
         organizer.goto(f"{origin}/photos/{photo.pk}")
         organizer.get_by_text("Moderacja zdjęcia", exact=True).click()
         organizer.get_by_label("Potwierdzam trwałe usunięcie.").check()
@@ -127,9 +153,9 @@ def test_participants_organizer_photo_flow(browser, live_server, world, jpeg):
 
 
 def test_xlsx_network_allowlist_preserves_values_and_reimport(
-    browser, live_server, world, tmp_path
+    browser, event_origins, world, tmp_path
 ):
-    origin = f"http://event-a.events.localhost:{urlparse(live_server.url).port}"
+    origin, _ = event_origins
     context = browser.new_context(accept_downloads=True)
     page = context.new_page()
     requests, errors = [], []
@@ -138,7 +164,7 @@ def test_xlsx_network_allowlist_preserves_values_and_reimport(
     try:
         login(page, origin, world.o)
         page.goto(origin + "/organizer/import")
-        page.wait_for_function("typeof XLSX !== 'undefined'")
+        page.wait_for_function("() => typeof XLSX !== 'undefined'")
         data = page.evaluate("""() => {
           const wb=XLSX.utils.book_new();
           const ws=XLSX.utils.aoa_to_sheet([['Imię','PESEL','email','Grupa','Tekst'],
@@ -224,9 +250,45 @@ def test_xlsx_network_allowlist_preserves_values_and_reimport(
             and "example.invalid" not in wire
             and "01234567890123456789" not in wire
         )
-        assert all(urlparse(url).hostname == "event-a.events.localhost" for url, _ in requests)
+        assert all(urlparse(url).hostname == urlparse(origin).hostname for url, _ in requests)
+        assert any(url == origin + "/organizer/imports" for url, _ in requests)
         assert page.evaluate("localStorage.length") == 0
         responsive(page, "import")
         assert errors == []
     finally:
         context.close()
+
+
+def test_pilot_information_on_mobile(browser, event_origins, world, jpeg):
+    origin, _ = event_origins
+    organizer, participant = [
+        browser.new_page(viewport={"width": 390, "height": 900}) for _ in range(2)
+    ]
+    try:
+        login(organizer, origin, world.o)
+        organizer.goto(origin + "/organizer/entries/new")
+        organizer.get_by_label("Rodzaj").select_option("STATIC")
+        organizer.get_by_label("Tytuł").fill("Mapa ośrodka")
+        organizer.get_by_label("Treść").fill("Posiłki w budynku A, szkolenia w budynku B.")
+        organizer.get_by_label("Link zewnętrzny").fill("https://example.org/program")
+        organizer.get_by_label("Załącznik PDF, JPEG lub PNG").set_input_files(
+            {"name": "mapa.jpg", "mimeType": "image/jpeg", "buffer": jpeg(size=(1600, 1000)).read()}
+        )
+        organizer.get_by_role("button", name="Zapisz").click()
+        expect(organizer.get_by_text("Zapisano.")).to_be_visible()
+        login(participant, origin, world.p)
+        participant.get_by_role("link", name="Informacje").click()
+        expect(participant.get_by_role("heading", name="Mapa ośrodka")).to_be_visible()
+        expect(participant.get_by_role("link", name="Otwórz link")).to_have_attribute(
+            "href", "https://example.org/program"
+        )
+        assert (
+            participant.evaluate(
+                """document.fonts.load('600 16px "Source Sans 3"').then(f => f.length)"""
+            )
+            == 1
+        )
+        responsive(participant, "pilot-information")
+    finally:
+        organizer.close()
+        participant.close()
