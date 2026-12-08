@@ -5,7 +5,7 @@
 ## 2. Potwierdzone wymagania właściciela
 
 - Produkt jest mobilnym hubem informacyjnym wydarzenia z grą fotograficzną.
-- Jedna aplikacja obsługuje od początku wiele odizolowanych wydarzeń pod osobnymi subdomenami. Pierwszy realny pilot będzie jeden; test izolacji dwóch wydarzeń należy do PoC.
+- Jedna aplikacja obsługuje od początku wiele odizolowanych wydarzeń. Pierwotne subdomeny pozostają trybem lokalnym. Pierwszy realny pilot będzie jeden; test izolacji dwóch wydarzeń należy do PoC.
 - Administrator platformy tworzy wydarzenie i przekazuje administrację organizatorom. Organizator zarządza wyłącznie swoim wydarzeniem.
 - Konta uczestników są per wydarzenie, tworzone ręcznie lub z eksportu Excel z Forms. Organizator sam przekazuje loginy i hasła, np. mailem.
 - Import zwraca dane wejściowe z dwiema dodatkowymi kolumnami login i hasło. PESEL, e-mail i pozostałe zbędne dane nie mają być przechowywane przez aplikację. Przechowujemy maksymalnie imię jako opis osoby oraz niezbędne dane techniczne.
@@ -16,7 +16,7 @@
 - Jedno aktualne zdjęcie na przydzielone zadanie, z możliwością podmiany przed końcem gry. Gra indywidualna; uczestnicy mogą wykonywać zadania razem poza modelem aplikacji.
 - Wspólna galeria wydarzenia, własne zadania/zdjęcia, komentarze, oddzielne oceny organizatorów i uczestników, moderacja. Bez rankingu.
 - Pierwszy magazyn zdjęć: Google Drive organizatora. Po wydarzeniu zewnętrzny album pozostaje pod jego opieką i jest udostępniany poza aplikacją.
-- Zamknięcie odbiera dostęp pod subdomeną i usuwa dane operacyjne aplikacji. Archiwum ma być minimalne.
+- Zamknięcie odbiera dostęp pod adresem wydarzenia i usuwa dane operacyjne aplikacji. Archiwum ma być minimalne.
 
 ## 3. Zakres i priorytety
 
@@ -45,3 +45,8 @@ Szczegółowe kryteria i scenariusze: sekcje 5–14 specyfikacji.
 - Wdrożenie pilota ma korzystać z jednego Compose i gotowego obrazu, bez
   produkcyjnego wdrażania przez GitHub Actions. Materiały organizatorów,
   trasa OAuth, prawdziwe urządzenia i infrastruktura pozostają osobnym odbiorem.
+
+- Decyzja dla pilotażu z 08.12.2026: adresy `/eventy/<slug>/` na jednym hoście
+  aplikacji, bez wildcard DNS. Przeglądarka zachowuje oddzielne sesje; każde
+  odczytanie i zapis nadal sprawdzają wydarzenie po stronie serwera. Zobacz
+  [ADR 007](decisions/007-adresy-pilotazu.md).

@@ -1,16 +1,23 @@
 from django.contrib import admin, messages
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
+from django.utils.html import format_html
 
 from .lifecycle import clean_event
 from .models import Event
+from .routing import event_url
 
 
 @admin.register(Event)
 class EventAdmin(admin.ModelAdmin):
-    list_display = ("name", "slug", "state", "ends_at", "cleanup_failed")
+    list_display = ("name", "slug", "address", "state", "ends_at", "cleanup_failed")
     readonly_fields = ("state", "cleaned_at", "cleanup_failed")
     actions = ["retry_cleanup"]
+
+    @admin.display(description="Adres wydarzenia")
+    def address(self, obj):
+        url = event_url(obj.slug)
+        return format_html('<a href="{}">{}</a>', url, url)
 
     def get_readonly_fields(self, request, obj=None):
         if obj and obj.state in {"CLOSING", "CLOSED"}:

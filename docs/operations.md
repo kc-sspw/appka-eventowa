@@ -28,7 +28,7 @@ Ten plik nie potwierdza, że obraz jest już opublikowany.
    w `x-app-image`; web i worker korzystają z jednego obrazu.
 2. W prywatnym pliku podmień wszystkie `REPLACE_WITH_…` na osobne sekrety
    (hasło bazy, losowy klucz Django o długości przynajmniej 32 znaków, klucz
-   Fernet oraz dane klienta OAuth). Ustaw platformę, domenę eventów i porty.
+   Fernet oraz dane klienta OAuth). Ustaw `PLATFORM_HOST` na jeden host aplikacji.
    Ogranicz dostęp do pliku, np. `chmod 600`. Nie commituj go i nie udostępniaj
    wyrenderowanego `docker compose config`, który zawiera sekrety.
 3. Na serwerze: `docker compose -f compose.yaml pull`, a potem
@@ -40,10 +40,23 @@ Ten plik nie potwierdza, że obraz jest już opublikowany.
    wykonaj `pull` i `up -d --wait`, a potem sprawdź web i log workera. Nie usuwaj
    wolumenów `database` ani `private`. Sprawdź zgodność migracji przed cofnięciem.
 
-Na docelowej infrastrukturze potwierdź zachowanie `Host`, nadpisanie
-`X-Forwarded-Proto`, prawdziwy IP klienta potrzebny do limitowania, DNS/TLS,
-limity requestów i reguły backupu. Nie otwieraj bezpośrednio portu Gunicorna.
-`/health/ready` pod hostem platformy zwraca jedynie gotowość HTTP i bazy.
+### Jedna domena bez wildcarda
+
+Szablon ustawia `EVENT_ROUTING=path`. Dla jednego hosta, np. `eventy.example.org`,
+adres wydarzenia to `https://eventy.example.org/eventy/<slug>/`. Host wymaga
+tylko jednego rekordu DNS i certyfikatu TLS, bez wildcarda. Tę kontrolowaną
+domenę przeznacz tylko dla tej aplikacji: sama ścieżka nie oddziela pochodzenia
+skryptów. Nie dziel hosta z niezaufanymi aplikacjami, np. CMS-em z publicznie
+edytowalną zawartością lub zewnętrznymi skryptami użytkowników.
+
+Proxy przekazuje `/eventy/` (w tym `/eventy/_static/`), `/admin/`,
+`/oauth/callback` i `/health/ready` do Gunicorna **bez usuwania prefiksu**.
+Zachowuje `Host` i nadpisuje `X-Forwarded-Proto`; nie przekazuje nagłówka od
+klienta jako zaufanego. Nie otwieraj bezpośrednio portu Gunicorna ani nie
+przepuszczaj innych publicznych portów do kontenera. Potwierdź prawdziwy IP
+klienta dla limitowania, DNS/TLS, limity requestów i reguły backupu.
+`/health/ready` zwraca jedynie gotowość HTTP i bazy. Nie wystawiaj katalogów
+wolumenów. Historyczny tryb `EVENT_ROUTING=subdomain` nadal działa lokalnie.
 
 ## Konfiguracja Google
 
@@ -53,10 +66,11 @@ limity requestów i reguły backupu. Nie otwieraj bezpośrednio portu Gunicorna.
    `PUBLIC_SCHEME://PLATFORM_HOST[:PUBLIC_PORT]/oauth/callback`.
 3. Ustaw `STORAGE_BACKEND=drive`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`
    i `TOKEN_KEY` (32 bajty jako klucz Fernet). Sekrety trzymaj poza repo.
-4. Ustaw prawdziwe `EVENT_DOMAIN`, `PLATFORM_HOST`, `PUBLIC_SCHEME=https`.
-   W produkcji usuń lokalny port; lokalny test Google wymaga callbacka akceptowanego
-   w konfiguracji klienta, nie zakładaj akceptacji dowolnej subdomeny localhost.
-5. Przeładuj web i worker. Organizator łączy swoje konto ze swojego hosta eventu.
+4. Ustaw prawdziwe `PLATFORM_HOST` i `PUBLIC_SCHEME=https`. `EVENT_DOMAIN`
+   dotyczy tylko starszego trybu subdomen. Na serwerze usuń lokalny port z
+   publicznego URL, jeśli HTTPS działa na standardowym porcie. Zmiana trybu
+   adresowania podczas wydarzenia wymaga ponownego logowania uczestników.
+5. Przeładuj web i worker. Organizator łączy konto z adresu swojego wydarzenia.
 
 Zakres: `https://www.googleapis.com/auth/drive.file`. Aplikacja nie prosi o pełny
 Drive, nie tworzy publicznych permissions, nie używa konta serwisowego ani
@@ -65,7 +79,7 @@ przed odczytem/usunięciem adapter weryfikuje folder i event, a przy odzyskiwani
 również UUID operacji. Nazwy plików są losowe, bez imion i oryginalnych nazw.
 
 OAuth: losowy state, PKCE S256, krótki termin, jednorazowy callback i powrót na
-oryginalny host z biletem związanym z sesją organizatora. Tokeny są szyfrowane
+oryginalny adres wydarzenia z biletem związanym z sesją organizatora. Tokeny są szyfrowane
 Fernet. Nie zmieniaj `TOKEN_KEY` bez procedury migracji: utracisz możliwość
 odszyfrowania istniejących połączeń. Aplikacja nie przechowuje tokenu w przeglądarce.
 
@@ -122,15 +136,14 @@ prywatne odpowiedzi mają `private, no-store`. Miniatury: prywatny cache do godz
 do 256 MiB, czyszczony przy podmianie, moderacji i zamknięciu.
 
 Lokalny Compose jest dostępny tylko na interfejsie loopback. Przed pilotem
-potrzebny jest wildcard DNS/TLS oraz zaufany reverse proxy. `TRUST_PROXY_TLS=1`
+potrzebne są DNS/TLS dla hosta aplikacji i zaufany reverse proxy. `TRUST_PROXY_TLS=1`
 włączaj wyłącznie, gdy proxy zastępuje `X-Forwarded-Proto`, a Gunicorn nie jest
 bezpośrednio dostępny z Internetu. Aplikacja nie ufa `X-Forwarded-Host`.
 `DEBUG=0` wymusza HTTPS i secure cookies oraz odrzuca FakeStorage.
 
 Proxy powinno limitować body do ok. 16 MiB i czas requestów. Serwer dodatkowo
 odcina pliki powyżej 15 MiB, waliduje format i piksele. Nie wystawiaj `.private`,
-CSV, bazy ani wolumenów jako statycznych plików. Zachowaj oddzielne hosty platformy
-i wydarzeń. Rate limiting po IP używa REMOTE_ADDR: przy proxy bez normalizacji
+CSV, bazy ani wolumenów jako statycznych plików. Nie mieszaj hosta aplikacji z innymi usługami wykonującymi skrypty. Rate limiting po IP używa REMOTE_ADDR: przy proxy bez normalizacji
 adresu wszystkie osoby dzielą kubełek IP, co trzeba dostroić przed pilotem.
 
 Gunicorn nie ma access logu, aplikacja nie loguje payloadów ani wyjątków Google.

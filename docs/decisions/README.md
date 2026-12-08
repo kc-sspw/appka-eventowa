@@ -9,6 +9,8 @@ Decyzje zatwierdzone specyfikacją właściciela z 23.10.2026:
 5. [Prywatny magazyn, Drive i odzyskiwanie operacji](005-storage.md)
 6. [Zamknięcie i zachowanie albumu](006-zamkniecie.md)
 
+Późniejsza decyzja pilotażowa: [007. Adresy wydarzeń pod jedną domeną](007-adresy-pilotazu.md).
+
 Implementacja odpowiada tym decyzjom. Stan weryfikacji i ograniczenia są w
 [raporcie testów](../testing.md); warunki uruchomienia dla uczestników w
 [readiness](../poc-readiness.md). Nowe istotne decyzje zapisuj według [szablonu](TEMPLATE.md).

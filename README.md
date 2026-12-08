@@ -6,7 +6,7 @@ Zakres zatwierdzono 23.10.2026. Prace są na `feat/django-event-poc`, przez draf
 
 ## Co działa
 
-- Odizolowane subdomeny, konta uczestników i organizatorów per wydarzenie.
+- Osobne konta, role i dane wydarzeń. Pilot: ścieżki `/eventy/<slug>/` na jednej domenie.
 - Grupy, aktualności, stałe informacje z mapami, PDF-ami i linkami oraz harmonogram z odbiorcami.
 - Lokalny import/eksport XLSX: arkusz pozostaje w przeglądarce; API dostaje tylko imię, grupy i dane techniczne konta.
 - Losowanie bez powtórek, limit pięciu **niewykonanych** zadań, kompresja zdjęć i podmiana z kontrolą wersji.
@@ -45,7 +45,10 @@ w tej samej bazie. Liczbę uczestników A można ustawić do 500; B ma trzy osob
 
 Jeśli system nie rozwiązuje tych nazw, dodaj je do lokalnego pliku hosts jako
 `127.0.0.1`. Dla nowego slugu dodaj analogiczny wpis. Cookies są oddzielne dla
-hostów; konta eventowe nie logują się do panelu platformy.
+hostów; konta eventowe nie logują się do panelu platformy. Aby lokalnie użyć
+wariantu pilotażowego bez subdomen wydarzeń, ustaw `EVENT_ROUTING=path` w `.env`,
+odtwórz web i worker i otwórz `http://platform.localhost:8000/eventy/event-a/`
+oraz `http://platform.localhost:8000/eventy/event-b/`.
 
 Web sam wykonuje migracje i `collectstatic`; worker startuje po gotowości weba.
 Zdjęcia testowe, cache i CSV są w prywatnym wolumenie, poza katalogiem static.

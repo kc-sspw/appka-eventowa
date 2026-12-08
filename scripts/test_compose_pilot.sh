@@ -32,8 +32,10 @@ compose up -d --force-recreate --wait --wait-timeout 240
 address=$(compose port web 8000)
 code() { curl --silent --show-error --output /dev/null --write-out '%{http_code}' "http://$address/$1" -H "Host: $2" "${@:3}"; }
 [[ $(code health/ready platform.example.org -H 'X-Forwarded-Proto: https') == 200 ]]
-[[ $(code auth/login pilot-a.events.example.org -H 'X-Forwarded-Proto: https') == 200 ]]
-[[ $(code auth/login unknown.events.example.org -H 'X-Forwarded-Proto: https') == 404 ]]
-[[ $(code auth/login pilot-a.events.example.org) == 301 ]]
+[[ $(code eventy/pilot-a/auth/login platform.example.org -H 'X-Forwarded-Proto: https') == 200 ]]
+[[ $(code eventy/pilot-a platform.example.org -H 'X-Forwarded-Proto: https') == 302 ]]
+[[ $(code eventy/_static/siw/SourceSans3.woff2 platform.example.org -H 'X-Forwarded-Proto: https') == 200 ]]
+[[ $(code eventy/unknown/auth/login platform.example.org -H 'X-Forwarded-Proto: https') == 404 ]]
+[[ $(code eventy/pilot-a/auth/login platform.example.org) == 301 ]]
 compose exec -T web sh -c 'test "$(cat /app/.private/smoke-volume)" = smoke'
 compose exec -T worker python manage.py storage_worker --once

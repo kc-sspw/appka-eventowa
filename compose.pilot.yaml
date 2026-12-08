@@ -6,7 +6,7 @@ x-app-environment: &app-environment
   SECRET_KEY: REPLACE_WITH_RANDOM_DJANGO_SECRET_AT_LEAST_32_CHARACTERS
   TOKEN_KEY: REPLACE_WITH_FERNET_KEY
   PLATFORM_HOST: platform.example.org
-  EVENT_DOMAIN: events.example.org
+  EVENT_ROUTING: path
   PUBLIC_SCHEME: https
   PUBLIC_PORT: ''
   TRUST_PROXY_TLS: '1'

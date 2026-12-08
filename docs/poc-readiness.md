@@ -24,7 +24,7 @@ live ani system przetestowany pod dużym obciążeniem.
 - [ ] Review kodu i akceptacja PR zgodnie z Rulesetem.
 - [ ] Live Google OAuth/upload/download/podmiana/usunięcie na testowym koncie organizatora.
 - [ ] Cofnięcie zgody i odnowienie jej na tym samym koncie/folderze; sprawdzenie trybu publikacji OAuth.
-- [ ] Domena, wildcard TLS, reverse proxy, prawidłowy adres klienta dla limitowania prób i limit body.
+- [ ] Host aplikacji, TLS dla jednego hosta, reverse proxy zachowujące ścieżki, prawdziwy IP klienta i limit body.
 - [ ] Zasady danych, zgód uczestników, konta chmurowego organizatora i udostępnienia albumu.
 - [ ] Uprawnienia repo/CI/środowiska docelowego oraz sekrety poza repo.
 - [ ] Telefony iOS/Android, Safari, rzeczywista sieć wyjazdowa i przerwania połączeń.

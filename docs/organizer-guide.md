@@ -3,7 +3,8 @@
 ## Dostęp i przygotowanie
 
 Operator platformy tworzy wydarzenie i konto organizatora. Otrzymasz jego adres
-oraz losowy login i hasło. Używaj adresu swojego wydarzenia, nie panelu platformy.
+oraz losowy login i hasło. W pilotażu adres ma format `/eventy/<slug>/`.
+Używaj adresu swojego wydarzenia, nie panelu platformy.
 Po zalogowaniu otwiera się **Panel organizatora**.
 
 1. W **Ustawieniach** wpisz nazwę, daty wydarzenia, termin gry, instrukcję oraz
